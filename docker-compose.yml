@@ -1,0 +1,53 @@
+services:
+    capstone-web:
+      build:
+        context: .
+        dockerfile: Dockerfile
+      container_name: capstone-web
+      ports:
+        - "3000:3000"
+      command: ["sh", "-c", "cd /app/front && yarn start"]
+      depends_on:
+        - capstone-api
+      volumes:
+        - upload-data:/app/front/public/upload
+      restart: always
+
+    capstone-api: 
+      build:
+        context: .
+        dockerfile: Dockerfile
+      container_name: capstone-api
+      working_dir: /app/api
+      ports:
+        - "8800:8800"
+      env_file:
+        - .env
+      volumes:
+        - upload-data:/app/front/public/upload
+      depends_on:
+        capstone-mysql:
+          condition: service_healthy
+      command: ["node", "/app/api/index.js"]
+      restart: always
+
+    capstone-mysql:
+      image: mysql:8.0
+      container_name: capstone-mysql
+      environment:
+        MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+        MYSQL_DATABASE: ${DB_NAME}
+      ports:
+        - "3307:3306"
+      volumes:
+        - mysql-data:/var/lib/mysql
+      restart: always
+      healthcheck:
+        test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_PASSWORD}"]
+        interval: 10s
+        timeout: 5s
+        retries: 5 
+
+volumes:
+  upload-data:
+  mysql-data:
